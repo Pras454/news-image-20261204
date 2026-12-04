@@ -1,20 +1,41 @@
 #!/usr/bin/env python3
-"""News image entry for 4 December 2026: copy the repo-held broadsheet PNG
-to the output entry image. Standard library only, deterministic, offline.
+"""News image entry for 4 December 2026.
+
+Copies the repo-held broadsheet PNG to the competition output path.
+Standard library only, deterministic, and fully offline.
 """
+
 import os
 import shutil
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(HERE, "entry.png")
-OUT_DIR = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-DST = os.path.join(OUT_DIR, "entry.png")
+SOURCE = os.path.join(HERE, "entry.png")
+OUTPUT_DIR = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+DESTINATION = os.path.join(OUTPUT_DIR, "entry.png")
 
 
-def main():
-    os.makedirs(OUT_DIR, exist_ok=True)
-    shutil.copyfile(SRC, DST)
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+
+
+def copy_image() -> None:
+    with open(SOURCE, "rb") as source:
+        header = source.read(len(PNG_SIGNATURE))
+        if header != PNG_SIGNATURE:
+            raise ValueError("entry.png is not a PNG file")
+        source.seek(0)
+        with open(DESTINATION, "wb") as destination:
+            shutil.copyfileobj(source, destination, length=64 * 1024)
+
+
+def main() -> int:
+    if not os.path.isfile(SOURCE):
+        print(f"missing source image: {SOURCE}", file=sys.stderr)
+        return 1
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    copy_image()
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
